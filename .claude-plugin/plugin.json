@@ -1,0 +1,9 @@
+{
+  "name": "lava",
+  "version": "0.2.0",
+  "description": "A pixel-art lava lamp behind the conversation, drawn on the GPU: two waxes of any colour, a random pair each chat, that run hotter while Claude works, warm up the more you talk and mix as the chat goes on. /lava picks others, /lava off turns it off.",
+  "author": { "name": "Worthy Rae" },
+  "homepage": "https://github.com/worthybrae/lava-lamp",
+  "license": "MIT",
+  "types": "./types/index.d.ts"
+}

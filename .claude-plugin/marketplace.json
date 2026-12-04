@@ -1,0 +1,14 @@
+{
+  "name": "lava-lamp",
+  "description": "The lava lamp backdrop for Claude Code",
+  "owner": {
+    "name": "Worthy Rae"
+  },
+  "plugins": [
+    {
+      "name": "lava",
+      "source": "./",
+      "description": "A pixel-art lava lamp as the Claude desktop backdrop: two waxes of any colour that warm up as you talk and mix as the chat goes on"
+    }
+  ]
+}
