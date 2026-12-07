@@ -5,8 +5,9 @@
 // beneath: each blob glows at its foot and deepens toward its crown. The mod sets how busy
 // the chat is: the lamp runs faster and hotter while Claude works, and
 // settles when it's done, and warms for good as the person keeps talking.
-// Like a real lamp it starts cold: when it comes on the wax barely stirs,
-// and it takes a couple of minutes to get going. The only things kept
+// Like a real lamp it starts cold: when it comes on all the wax sits in two
+// lumps, one along the top and one along the bottom, and over a couple of
+// minutes blobs break away one at a time. The only things kept
 // between frames are how far the wax has come and how long the lamp has been on.
 import type { Buffer } from 'claude-code/shader'
 import {
@@ -48,34 +49,42 @@ const PATH = table([
   [0.8, 0.05, 0.034, 3.1],
   [0.92, 0.04, 0.047, 0.6],
   [0.27, 0.07, 0.029, 5.9],
-  // small droplets, quicker than the big blobs
+  // small clumps, quicker than the big blobs
   [0.14, 0.03, 0.07, 1.1],
   [0.41, 0.02, 0.083, 3.6],
   [0.58, 0.04, 0.066, 0.3],
   [0.73, 0.03, 0.091, 2.4],
   [0.86, 0.02, 0.074, 5.0],
   [0.04, 0.03, 0.079, 4.4],
+  [0.47, 0.05, 0.058, 2.9],
+  [0.96, 0.03, 0.087, 1.7],
 ])
 // Per blob: its size (a share of the window's height), how fast it sways,
 // where its sway starts, and which wax it is (1 the top's, 0 the bottom's).
 const BODY = table([
-  [0.1, 0.11, 0.0, 1],
-  [0.13, 0.07, 1.7, 0],
-  [0.085, 0.13, 3.3, 0],
+  [0.12, 0.11, 0.0, 1],
+  [0.15, 0.07, 1.7, 0],
+  [0.075, 0.13, 3.3, 0],
   [0.11, 0.09, 4.4, 1],
   [0.09, 0.12, 2.2, 0],
-  [0.14, 0.06, 5.1, 1],
-  [0.095, 0.1, 0.9, 1],
-  [0.08, 0.14, 3.8, 0],
-  [0.03, 0.15, 0.4, 0],
-  [0.022, 0.19, 2.6, 1],
-  [0.035, 0.13, 4.9, 0],
-  [0.025, 0.17, 1.2, 1],
-  [0.028, 0.16, 3.1, 0],
-  [0.02, 0.2, 5.6, 1],
+  [0.16, 0.06, 5.1, 1],
+  [0.065, 0.1, 0.9, 1],
+  [0.1, 0.14, 3.8, 0],
+  [0.05, 0.15, 0.4, 0],
+  [0.035, 0.19, 2.6, 1],
+  [0.022, 0.13, 4.9, 0],
+  [0.042, 0.17, 1.2, 1],
+  [0.015, 0.16, 3.1, 0],
+  [0.03, 0.2, 5.6, 1],
+  [0.058, 0.14, 0.7, 0],
+  [0.018, 0.18, 4.1, 1],
 ])
-// How many blobs: eight big ones and six droplets.
-const BLOBS = 14
+// How warm the lamp must be before each blob breaks away from its layer
+// (0 to 1), so they leave one at a time.
+const LEAVES = table([0.08, 0.2, 0.42, 0.3, 0.55, 0.12, 0.62, 0.36, 0.48, 0.68, 0.74, 0.25, 0.8, 0.58, 0.16, 0.7])
+// How many blobs: eight big ones and eight smaller clumps of all sizes.
+const BLOBS = 16
+
 
 // The 4×4 ordered-dither thresholds, 0 to 1.
 const BAYER = table([
@@ -136,8 +145,9 @@ const level = (t: number, n: number, d: number) => min(floor(clamp(t, 0, 1) * (n
 
 const lamp = buffer({ scale: 1 / PIXEL, filter: 'nearest' }, p => {
   const t0 = clock.at(vec2(0, 0)).x
-  // a cold lamp's wax keeps close to where it rests
-  const awake = mix(0.3, 1, warmth(clock.at(vec2(0, 0)).y))
+  // how warm the lamp is: cold, all its wax sits in two lumps, one along the
+  // top and one along the bottom, and the blobs break away as it warms
+  const heat0 = warmth(clock.at(vec2(0, 0)).y)
   const warm = min(0.5 * v.busy + 0.5 * v.heat + 0.35 * v.talk, 1)
   // the still picture's middle says whether the app is light or dark
   const mid = scene.sample(vec2(0.5, 0.5))
@@ -154,7 +164,7 @@ const lamp = buffer({ scale: 1 / PIXEL, filter: 'nearest' }, p => {
   let near = 0
   // the two waxes start apart, each in its own half of the lamp, and range
   // further as the chat mixes them, until every blob roams the whole lamp
-  const reach = mix(0.28, 0.68, v.mixed) * awake
+  const reach = mix(0.28, 0.68, v.mixed)
   for (let i = 0; i < BLOBS; i++) {
     const path = PATH.at(i)
     const body = BODY.at(i)
@@ -162,7 +172,10 @@ const lamp = buffer({ scale: 1 / PIXEL, filter: 'nearest' }, p => {
     // up and down about its wax's home, slowly: the top's high, the bottom's
     // low, both the middle once mixed
     const home = mix(mix(0.16, 0.8, body.w), 0.48, v.mixed)
-    const y = home - reach * cos(t0 * path.z + path.w)
+    const travel = home - reach * cos(t0 * path.z + path.w)
+    // until it has broken away it rests inside its wax's lump
+    const leave = LEAVES.at(i)
+    const y = mix(mix(0.05, 0.95, body.w), travel, smoothstep(leave, leave + 0.3, heat0))
     // a rising blob is drawn out tall, as warm wax is
     const d = vec2((q.x - x) * 1.15, (q.y - y) * 0.8)
     // hot wax swells a little
@@ -178,9 +191,12 @@ const lamp = buffer({ scale: 1 / PIXEL, filter: 'nearest' }, p => {
   // each with a slow swell
   const surge = 1 + 0.8 * warm
   const swell = (0.04 * sin(p.uv.x * 7 + t0 * 0.2) + 0.025 * sin(p.uv.x * 13 - t0 * 0.13)) * surge
-  const pool = 1.3 * exp(-(p.uv.y - swell) * 15)
+  // cold, the layers hold all the wax, so they start thick and thin out as
+  // the blobs leave them
+  const layer = mix(4, 1.3, heat0)
+  const pool = layer * exp(-(p.uv.y - swell) * 15)
   const sway = (0.035 * sin(p.uv.x * 6 - t0 * 0.17 + 1.3) + 0.02 * sin(p.uv.x * 11 + t0 * 0.11)) * surge
-  const cap = 1.3 * exp(-(1 - p.uv.y - sway) * 15)
+  const cap = layer * exp(-(1 - p.uv.y - sway) * 15)
   f += pool + cap
   up = (up - 0.6 * pool - 0.3 * cap) / max(f, 0.0001)
   // as the chat goes on each layer is marbled with the other wax, up to half
@@ -208,12 +224,13 @@ const lamp = buffer({ scale: 1 / PIXEL, filter: 'nearest' }, p => {
   const tone =
     0.6 - 0.14 * up - 0.2 * side + 0.14 * warm +
     0.2 * exp(-p.uv.y * 3.5) - 0.12 * clamp(p.uv.y, 0, 1)
-  const waxRgb = wax(hue, level(tone, 10, d))
 
   // the liquid: one flat shade, with no glow or haze, so nothing looks
   // blurred around the chat
   // greyish enough to be on screen at any hue, so it needs no fitting
   const room = toScreen(mix(linear(0.135, 0.035, v.top), linear(0.915, 0.018, v.top), light))
+
+  const waxRgb = wax(hue, level(tone, 10, d))
 
   return vec4(mix(room, waxRgb, inside), 1)
 })

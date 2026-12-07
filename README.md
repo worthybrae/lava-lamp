@@ -6,8 +6,8 @@ You can see it running live at [worthyrae.com/art/lava-lamp](https://worthyrae.c
 
 ## What you'll see
 
-- **It starts cold.** When the lamp comes on, the wax barely stirs, sitting where it rests. Over the next couple of minutes it warms and starts to rise and sink, slowly, as a real lamp does.
-- **Big blobs and small droplets.** Eight big blobs and six small droplets, which move a little quicker and merge into the bigger wax when they meet.
+- **It starts cold.** When the lamp comes on, all the wax sits in two lumps, one colour along the top and the other along the bottom. Over the next couple of minutes it warms, and blobs break away from the lumps one at a time and start to rise and sink, slowly, as a real lamp does.
+- **Blobs of every size.** Eight big blobs and eight smaller clumps of varied sizes. The small ones move a little quicker and merge into the bigger wax when they meet.
 - **Two waxes of any colour.** Each new chat gets a random pair, always far enough apart on the colour wheel that they don't look alike. Every hue gets the same ten shades, from deep to glowing, so no colour comes out washed out or too bright.
 - **It mixes as you go.** The waxes start apart, each in its own half of the lamp. As the chat's turns add up they roam further and start to marble into each other: about two thirds mixed by turn 10, nearly all by turn 30.
 - **It warms up as you talk.** Every message you send makes the lamp a little faster and hotter for the rest of the chat. A long chat runs noticeably livelier than a new one.
