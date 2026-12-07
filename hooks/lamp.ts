@@ -89,22 +89,22 @@ const PATH = table([
 // Per blob: its size (a share of the window's height), how fast it sways,
 // where its sway starts, and which wax it is (1 the top's, 0 the bottom's).
 const BODY = table([
-  [0.12, 0.11, 0.0, 1],
-  [0.15, 0.07, 1.7, 0],
-  [0.075, 0.13, 3.3, 0],
-  [0.11, 0.09, 4.4, 1],
-  [0.09, 0.12, 2.2, 0],
-  [0.16, 0.06, 5.1, 1],
-  [0.065, 0.1, 0.9, 1],
-  [0.1, 0.14, 3.8, 0],
-  [0.05, 0.15, 0.4, 0],
-  [0.035, 0.19, 2.6, 1],
-  [0.022, 0.13, 4.9, 0],
-  [0.042, 0.17, 1.2, 1],
-  [0.015, 0.16, 3.1, 0],
-  [0.03, 0.2, 5.6, 1],
-  [0.058, 0.14, 0.7, 0],
-  [0.018, 0.18, 4.1, 1],
+  [0.075, 0.11, 0.0, 1],
+  [0.09, 0.07, 1.7, 0],
+  [0.05, 0.13, 3.3, 0],
+  [0.07, 0.09, 4.4, 1],
+  [0.06, 0.12, 2.2, 0],
+  [0.095, 0.06, 5.1, 1],
+  [0.045, 0.1, 0.9, 1],
+  [0.065, 0.14, 3.8, 0],
+  [0.032, 0.15, 0.4, 0],
+  [0.024, 0.19, 2.6, 1],
+  [0.016, 0.13, 4.9, 0],
+  [0.028, 0.17, 1.2, 1],
+  [0.012, 0.16, 3.1, 0],
+  [0.02, 0.2, 5.6, 1],
+  [0.036, 0.14, 0.7, 0],
+  [0.014, 0.18, 4.1, 1],
 ])
 // How warm the lamp must be before each blob breaks away from its layer
 // (0 to 1), so they leave one at a time.
@@ -222,7 +222,7 @@ const lamp = buffer({ scale: 1 / PIXEL, filter: 'nearest' }, p => {
   const swell = (0.04 * sin(p.uv.x * 7 + t0 * 0.2) + 0.025 * sin(p.uv.x * 13 - t0 * 0.13)) * surge
   // cold, the layers hold all the wax, so they start thick and thin out as
   // the blobs leave them
-  const layer = mix(4, 1.3, heat0)
+  const layer = mix(3, 1, heat0)
   const pool = layer * exp(-(p.uv.y - swell) * 15)
   const sway = (0.035 * sin(p.uv.x * 6 - t0 * 0.17 + 1.3) + 0.02 * sin(p.uv.x * 11 + t0 * 0.11)) * surge
   const cap = layer * exp(-(1 - p.uv.y - sway) * 15)
