@@ -8,7 +8,7 @@
     {
       "name": "lava",
       "source": "./",
-      "description": "A pixel-art lava lamp as the Claude desktop backdrop: two waxes of any colour that warm up as you talk and mix as the chat goes on"
+      "description": "A pixel-art lava lamp behind your Claude Code chats that runs on your messages: a few close together heat the wax, and it cools when you go quiet"
     }
   ]
 }

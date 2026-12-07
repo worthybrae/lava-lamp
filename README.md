@@ -45,14 +45,12 @@ claude plugin install lava --marketplace worthybrae/lava-lamp
 
 ## What you'll see
 
-| | |
-| --- | --- |
-| **It runs on your messages** | Each message is a jolt of electricity for the bulb. It takes about three, a minute or so apart, before the wax heats at all. |
-| **It starts cold** | A new chat's lamp is two lumps, one colour along the top and the other along the bottom. Blobs break away one at a time as it warms. |
-| **It cools when you stop** | The charge drains with time since your last message. After about ten quiet minutes the blobs have sunk back into their lumps. |
-| **Two waxes, any colour** | Every chat pours a random pair, far enough apart on the colour wheel that they never look alike. They marble together as the turns add up. |
-| **It stirs when Claude works** | Warm wax speeds up and swells a little while Claude is on a turn, and every change eases in over several seconds. |
-| **Easy on the chat** | Dark shades, hard pixel edges, no blur or glow, so white text stays crisp on top. |
+- **It runs on your messages.** Each message is a jolt of electricity for the bulb. It takes about three, a minute or so apart, before the wax heats at all.
+- **It starts cold.** A new chat's lamp is two lumps, one colour along the top and the other along the bottom. Blobs break away one at a time as it warms.
+- **It cools when you stop.** The charge drains with time since your last message. After about ten quiet minutes the blobs have sunk back into their lumps.
+- **Two waxes, any colour.** Every chat pours a random pair, far enough apart on the colour wheel that they never look alike. They marble together as the turns add up.
+- **It stirs when Claude works.** Warm wax speeds up and swells a little while Claude is on a turn, and every change eases in over several seconds.
+- **Easy on the chat.** Dark shades, hard pixel edges, no blur or glow, so white text stays crisp on top.
 
 ## How it works
 
@@ -113,12 +111,10 @@ Names you can use: `lava`, `ocean`, `acid`, `violet`, `gold`, `bubblegum`. For e
 
 ## Good to know
 
-| | |
-| --- | --- |
-| **Where it draws** | Only in the Claude desktop app. The terminal and other surfaces are left alone. |
-| **Reduce motion** | If your system has reduce motion turned on, the lamp doesn't animate, and the backdrop is a plain dark shade in the top wax's colour. |
-| **CPU and GPU** | It runs on the GPU at 30 frames a second, only while it's on screen, and takes about 5 ms of a frame on a weak GPU. `/lava off` stops it. |
-| **Privacy** | It sends nothing anywhere and reads none of what you write. It only counts your messages and the chat's turns. |
+- **Where it draws.** Only in the Claude desktop app. The terminal and other surfaces are left alone.
+- **Reduce motion.** If your system has reduce motion turned on, the lamp doesn't animate, and the backdrop is a plain dark shade in the top wax's colour.
+- **CPU and GPU.** It runs on the GPU at 30 frames a second, only while it's on screen, and takes about 5 ms of a frame on a weak GPU. `/lava off` stops it.
+- **Privacy.** It sends nothing anywhere and reads none of what you write. It only counts your messages and the chat's turns.
 
 ## Project layout
 
