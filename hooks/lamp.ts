@@ -2,13 +2,16 @@
 // out once per big pixel (PIXEL points a side) in a small buffer, shaded
 // from the two waxes' hues with ordered dithering, then shown blown up with
 // hard edges. The wax is solid and lit as a real lamp's is, from the bulb
-// beneath: each blob glows at its foot and deepens toward its crown. The mod sets how busy
-// the chat is: the lamp runs faster and hotter while Claude works, and
-// settles when it's done; each message heats it, and it cools as time goes by.
-// Like a real lamp it starts cold: when it comes on all the wax sits in two
-// lumps, one along the top and one along the bottom, and over a couple of
-// minutes blobs break away one at a time. The only things kept
-// between frames are how far the wax has come and how long the lamp has been on.
+// beneath: each blob glows at its foot and deepens toward its crown.
+// The lamp runs on the person's messages: each one is a jolt of electricity,
+// and the electricity drains away with time since the last one. Below a
+// certain charge the bulb can't heat the wax at all, so it sits in two cold
+// lumps, one along the top and one along the bottom. A few messages close
+// together pass that mark; then the wax warms and blobs break away one at a
+// time. Left quiet, it cools and the blobs sink back into their lumps. While
+// Claude works the wax runs a little faster and swells. Kept between frames:
+// the charge, how far the wax has come, how hot it is, and how busy the chat
+// has it.
 import type { Buffer } from 'claude-code/shader'
 import {
   PI, abs, buffer, clamp, cos, dot, dt, exp, first, floor, max, min, mix, mod,
@@ -25,44 +28,52 @@ const PIXEL = 2
 // past 1000, so the lamp can tell when a new one goes
 const v = values({ busy: [0, 1], heat: [0, 1], top: [0, 1], bottom: [0, 1], mixed: [0, 1], sent: [0, 1000] })
 
-// How warm the lamp has got after it has been on so many seconds, 0 cold to
-// 1: about two thirds of the way after a minute, nearly there after three.
-const warmth = (on: number) => 1 - exp(-on / 60)
+// What one message adds to the charge.
+const JOLT = 0.35
+// How long, in seconds, the charge takes to drain: about two thirds gone
+// six minutes after the last message, nearly all after a quarter of an hour.
+const DRAIN = 360
+// The charge the bulb needs before it heats the wax at all, and the charge
+// at which it heats it fully. One or two messages fall short of the mark;
+// about three a minute or so apart pass it, and a message every couple of
+// minutes keeps the lamp going.
+const NEED = 0.6
+const FULL = 1
+// How long, in seconds, the wax takes to warm toward the heat the charge
+// gives it, and to cool back when the charge falls: it cools slower than it
+// warms, as wax does.
+const WARMS = 40
+const COOLS = 120
+// How long, in seconds, the lamp takes to follow a change in how busy the
+// chat is, so the wax eases into a faster pace and back out rather than
+// jumping.
+const EASE = 8
 
-// How long, in seconds, the heat from a message takes to fade: about two
-// thirds gone after this long, nearly all after three times it.
-const COOL = 60
-
-// Each message the person sends is a jolt of electricity that heats the wax,
-// which then cools again as time goes by with nothing said. x is that heat,
-// 0 to 1; y the message count it last saw.
+// The electricity (x), and the message count it last saw (y). Each new
+// message adds a jolt; the charge drains away with time.
 const charge: Buffer = buffer({ size: [1, 1], float: 32, filter: 'nearest' }, () => {
   const was = charge.at(vec2(0, 0))
   const jolt = step(0.5, abs(v.sent - was.y))
   return first
     ? vec4(0, v.sent, 0, 1)
-    : vec4(min(was.x * exp(-dt / COOL) + 0.4 * jolt, 1), v.sent, 0, 1)
+    : vec4(min(was.x * exp(-dt / DRAIN) + JOLT * jolt, 1.5), v.sent, 0, 1)
 })
 
-// How long, in seconds, the lamp takes to follow a change in how busy the
-// chat is: about two thirds of the way after this long, so the wax eases
-// into a faster pace and back out of it rather than jumping.
-const EASE = 8
-
 // How far the wax has come (x), in seconds at its idle pace once warm; how
-// many seconds the lamp has been on (y); how much faster than idle the chat
-// has it going (z); and how hot that makes the wax look (w), 0 to 1. The wax
-// runs at a third of its pace while cold, and up to about twice it in a
-// busy chat just after a message. z and w follow the chat slowly, so
-// nothing jumps.
+// hot the wax is (y), 0 cold in its lumps to 1 fully warm; how much faster
+// than idle Claude's work has it going (z); and how much that swells and
+// brightens the wax (w), 0 to 1. Cold wax moves at a third of its pace.
 const clock: Buffer = buffer({ size: [1, 1], float: 32, filter: 'nearest' }, () => {
   const was = clock.at(vec2(0, 0))
-  const ease = 1 - exp(-dt / EASE)
   const zap = charge.at(vec2(0, 0)).x
-  const faster = mix(was.z, 0.4 * v.busy + 0.3 * v.heat + 0.5 * zap, ease)
-  const hot = mix(was.w, min(0.4 * v.busy + 0.3 * v.heat + 0.5 * zap, 1), ease)
-  const pace = (1 + faster) * mix(0.3, 1, warmth(was.y))
-  return first ? vec4(0, 0, 0, 0) : vec4(mod(was.x + dt * pace * 0.6, 100000), min(was.y + dt, 3600), faster, hot)
+  const target = clamp((zap - NEED) / (FULL - NEED), 0, 1)
+  const toward = mix(COOLS, WARMS, step(was.y, target))
+  const hot = mix(was.y, target, 1 - exp(-dt / toward))
+  const ease = 1 - exp(-dt / EASE)
+  const faster = mix(was.z, 0.4 * v.busy + 0.3 * v.heat, ease)
+  const swell = mix(was.w, min(0.4 * v.busy + 0.3 * v.heat, 1), ease)
+  const pace = (1 + faster) * mix(0.3, 1, hot)
+  return first ? vec4(0, 0, 0, 0) : vec4(mod(was.x + dt * pace * 0.6, 100000), hot, faster, swell)
 })
 
 // Per blob: middle x (0 to 1 across), how far it sways, how fast it rises
@@ -175,7 +186,7 @@ const lamp = buffer({ scale: 1 / PIXEL, filter: 'nearest' }, p => {
   const t0 = now.x
   // how warm the lamp is: cold, all its wax sits in two lumps, one along the
   // top and one along the bottom, and the blobs break away as it warms
-  const heat0 = warmth(now.y)
+  const heat0 = now.y
   // how hot the chat has the wax, eased so it never jumps
   const warm = now.w
   // the still picture's middle says whether the app is light or dark
