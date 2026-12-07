@@ -37,8 +37,8 @@ const DRAIN = 360
 // at which it heats it fully. One or two messages fall short of the mark;
 // about three a minute or so apart pass it, and a message every couple of
 // minutes keeps the lamp going.
-const NEED = 0.6
-const FULL = 1
+const NEED = 0.7
+const FULL = 1.1
 // How long, in seconds, the wax takes to warm toward the heat the charge
 // gives it, and to cool back when the charge falls: it cools slower than it
 // warms, as wax does.
