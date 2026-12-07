@@ -10,8 +10,8 @@ You can see it running live at [worthyrae.com/art/lava-lamp](https://worthyrae.c
 - **Blobs of every size.** Eight big blobs and eight smaller clumps of varied sizes. The small ones move a little quicker and merge into the bigger wax when they meet.
 - **Two waxes of any colour.** Each new chat gets a random pair, always far enough apart on the colour wheel that they don't look alike. Every hue gets the same ten shades, from deep to glowing, so no colour comes out washed out or too bright.
 - **It mixes as you go.** The waxes start apart, each in its own half of the lamp. As the chat's turns add up they roam further and start to marble into each other: about two thirds mixed by turn 10, nearly all by turn 30.
-- **It warms up as you talk.** Every message you send makes the lamp a little faster and hotter for the rest of the chat. A long chat runs noticeably livelier than a new one.
-- **It works when Claude works.** While Claude is on a turn the wax speeds up and swells. It runs hotter as the turn calls more tools, then settles when the turn is done.
+- **Each message heats it.** A message you send is like a jolt of electricity to the bulb: the wax warms and quickens a little, then cools back down over the next couple of minutes if nothing more is said. Send a few in a row and it runs hotter.
+- **It works when Claude works.** While Claude is on a turn the wax gently speeds up and swells, a little more as the turn calls more tools, and settles when the turn is done. Every change eases in over several seconds, so the wax never jumps.
 
 ## Install
 

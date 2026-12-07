@@ -4,14 +4,14 @@
 // hard edges. The wax is solid and lit as a real lamp's is, from the bulb
 // beneath: each blob glows at its foot and deepens toward its crown. The mod sets how busy
 // the chat is: the lamp runs faster and hotter while Claude works, and
-// settles when it's done, and warms for good as the person keeps talking.
+// settles when it's done; each message heats it, and it cools as time goes by.
 // Like a real lamp it starts cold: when it comes on all the wax sits in two
 // lumps, one along the top and one along the bottom, and over a couple of
 // minutes blobs break away one at a time. The only things kept
 // between frames are how far the wax has come and how long the lamp has been on.
 import type { Buffer } from 'claude-code/shader'
 import {
-  PI, buffer, clamp, cos, dot, dt, exp, first, floor, max, min, mix, mod,
+  PI, abs, buffer, clamp, cos, dot, dt, exp, first, floor, max, min, mix, mod,
   picture, pow, scene, shader, sin, size, smoothstep, step, table, values, vec2, vec3, vec4,
 } from 'claude-code/shader'
 
@@ -21,21 +21,48 @@ const PIXEL = 2
 // busy: Claude is working (0 or 1, eased by the app); heat: how much it has
 // done this turn; top and bottom: the two waxes' hues, in turns round the
 // colour wheel; mixed: how far the chat has stirred them together (0 apart,
-// 1 mixed); talk: how much the person has said in this chat (0 to 1)
-const v = values({ busy: [0, 1], heat: [0, 1], top: [0, 1], bottom: [0, 1], mixed: [0, 1], talk: [0, 1] })
+// 1 mixed); sent: how many messages the person has sent, counting round
+// past 1000, so the lamp can tell when a new one goes
+const v = values({ busy: [0, 1], heat: [0, 1], top: [0, 1], bottom: [0, 1], mixed: [0, 1], sent: [0, 1000] })
 
 // How warm the lamp has got after it has been on so many seconds, 0 cold to
 // 1: about two thirds of the way after a minute, nearly there after three.
 const warmth = (on: number) => 1 - exp(-on / 60)
 
-// How far the wax has come (x), in seconds at its idle pace once warm, and
-// how many seconds the lamp has been on (y). The wax runs at a third of its
-// pace while cold, and up to about three and a half times it in a long, busy
-// chat, with no jump as the pace changes.
+// How long, in seconds, the heat from a message takes to fade: about two
+// thirds gone after this long, nearly all after three times it.
+const COOL = 60
+
+// Each message the person sends is a jolt of electricity that heats the wax,
+// which then cools again as time goes by with nothing said. x is that heat,
+// 0 to 1; y the message count it last saw.
+const charge: Buffer = buffer({ size: [1, 1], float: 32, filter: 'nearest' }, () => {
+  const was = charge.at(vec2(0, 0))
+  const jolt = step(0.5, abs(v.sent - was.y))
+  return first
+    ? vec4(0, v.sent, 0, 1)
+    : vec4(min(was.x * exp(-dt / COOL) + 0.4 * jolt, 1), v.sent, 0, 1)
+})
+
+// How long, in seconds, the lamp takes to follow a change in how busy the
+// chat is: about two thirds of the way after this long, so the wax eases
+// into a faster pace and back out of it rather than jumping.
+const EASE = 8
+
+// How far the wax has come (x), in seconds at its idle pace once warm; how
+// many seconds the lamp has been on (y); how much faster than idle the chat
+// has it going (z); and how hot that makes the wax look (w), 0 to 1. The wax
+// runs at a third of its pace while cold, and up to about twice it in a
+// busy chat just after a message. z and w follow the chat slowly, so
+// nothing jumps.
 const clock: Buffer = buffer({ size: [1, 1], float: 32, filter: 'nearest' }, () => {
   const was = clock.at(vec2(0, 0))
-  const pace = (1 + v.busy + 0.8 * v.heat + 0.8 * v.talk) * mix(0.3, 1, warmth(was.y))
-  return first ? vec4(0, 0, 0, 1) : vec4(mod(was.x + dt * pace * 0.6, 100000), min(was.y + dt, 3600), 0, 1)
+  const ease = 1 - exp(-dt / EASE)
+  const zap = charge.at(vec2(0, 0)).x
+  const faster = mix(was.z, 0.4 * v.busy + 0.3 * v.heat + 0.5 * zap, ease)
+  const hot = mix(was.w, min(0.4 * v.busy + 0.3 * v.heat + 0.5 * zap, 1), ease)
+  const pace = (1 + faster) * mix(0.3, 1, warmth(was.y))
+  return first ? vec4(0, 0, 0, 0) : vec4(mod(was.x + dt * pace * 0.6, 100000), min(was.y + dt, 3600), faster, hot)
 })
 
 // Per blob: middle x (0 to 1 across), how far it sways, how fast it rises
@@ -144,11 +171,13 @@ const wax = (hue: number, i: number) => {
 const level = (t: number, n: number, d: number) => min(floor(clamp(t, 0, 1) * (n - 1) + d), n - 1)
 
 const lamp = buffer({ scale: 1 / PIXEL, filter: 'nearest' }, p => {
-  const t0 = clock.at(vec2(0, 0)).x
+  const now = clock.at(vec2(0, 0))
+  const t0 = now.x
   // how warm the lamp is: cold, all its wax sits in two lumps, one along the
   // top and one along the bottom, and the blobs break away as it warms
-  const heat0 = warmth(clock.at(vec2(0, 0)).y)
-  const warm = min(0.5 * v.busy + 0.5 * v.heat + 0.35 * v.talk, 1)
+  const heat0 = warmth(now.y)
+  // how hot the chat has the wax, eased so it never jumps
+  const warm = now.w
   // the still picture's middle says whether the app is light or dark
   const mid = scene.sample(vec2(0.5, 0.5))
   const light = step(0.35, dot(vec3(mid.r, mid.g, mid.b), vec3(0.3, 0.59, 0.11)))
@@ -179,7 +208,7 @@ const lamp = buffer({ scale: 1 / PIXEL, filter: 'nearest' }, p => {
     // a rising blob is drawn out tall, as warm wax is
     const d = vec2((q.x - x) * 1.15, (q.y - y) * 0.8)
     // hot wax swells a little
-    const r = body.x * (1 + 0.12 * warm)
+    const r = body.x * (1 + 0.06 * warm)
     const fi = (r * r) / max(dot(d, d), 0.0001)
     f += fi
     up += fi * clamp((q.y - y) / r, -1.6, 1.6)
@@ -189,7 +218,7 @@ const lamp = buffer({ scale: 1 / PIXEL, filter: 'nearest' }, p => {
   }
   // the bottom's wax pooled at the foot and the top's gathered along the top,
   // each with a slow swell
-  const surge = 1 + 0.8 * warm
+  const surge = 1 + 0.4 * warm
   const swell = (0.04 * sin(p.uv.x * 7 + t0 * 0.2) + 0.025 * sin(p.uv.x * 13 - t0 * 0.13)) * surge
   // cold, the layers hold all the wax, so they start thick and thin out as
   // the blobs leave them
@@ -222,7 +251,7 @@ const lamp = buffer({ scale: 1 / PIXEL, filter: 'nearest' }, p => {
   // round; hotter near the pool, cooler near the top
   const side = 1 - smoothstep(1, 2.6, f)
   const tone =
-    0.6 - 0.14 * up - 0.2 * side + 0.14 * warm +
+    0.6 - 0.14 * up - 0.2 * side + 0.08 * warm +
     0.2 * exp(-p.uv.y * 3.5) - 0.12 * clamp(p.uv.y, 0, 1)
 
   // the liquid: one flat shade, with no glow or haze, so nothing looks
@@ -235,4 +264,4 @@ const lamp = buffer({ scale: 1 / PIXEL, filter: 'nearest' }, p => {
   return vec4(mix(room, waxRgb, inside), 1)
 })
 
-export default shader({ fps: 30, passes: [clock, lamp, picture(p => lamp.sample(p.uv))] })
+export default shader({ fps: 30, passes: [charge, clock, lamp, picture(p => lamp.sample(p.uv))] })

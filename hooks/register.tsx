@@ -20,8 +20,6 @@ const progress = atom({ plugin: 'lava', key: 'progress' } as const, { turns: 0, 
 // How mixed the waxes are after so many turns: about two thirds by 10, nearly
 // all by 30.
 const mixedAfter = (turns: number) => 1 - Math.exp(-turns / 10)
-// How warm the lamp runs after so many messages: about two thirds by 15.
-const talkAfter = (messages: number) => 1 - Math.exp(-messages / 15)
 // Kept across sessions while the person has the lamp turned off.
 const OFF_KEY = 'off'
 // Tools called this turn. Kept here, not in state: only a step in heat redraws.
@@ -104,7 +102,7 @@ export const register: Register = on => {
     return { text: `The lamp is ${nameOf(top)} on top and ${nameOf(bottom)} below now.` }
   })
 
-  // what the person says warms the lamp for the rest of the chat; commands
+  // each message the person sends heats the lamp for a while; commands
   // and messages the person didn't type don't count
   on('prompt.submit', async ($, e, next) => {
     if (e.command === undefined && !e.isMeta) {
@@ -149,7 +147,7 @@ export const register: Register = on => {
     return (
       <Shader
         module="./lamp.ts"
-        values={{ busy: isBusy ? 1 : 0, heat: isBusy ? heat : 0, top, bottom, mixed: mixedAfter(done), talk: talkAfter(messages) }}
+        values={{ busy: isBusy ? 1 : 0, heat: isBusy ? heat : 0, top, bottom, mixed: mixedAfter(done), sent: messages % 1000 }}
       >
         <Svg source={still(top)} alt="A pixel-art lava lamp: two colours of wax slowly rising, sinking and mixing" />
       </Shader>
