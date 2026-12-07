@@ -4,8 +4,10 @@
 // hard edges. The wax is solid and lit as a real lamp's is, from the bulb
 // beneath: each blob glows at its foot and deepens toward its crown. The mod sets how busy
 // the chat is: the lamp runs faster and hotter while Claude works, and
-// settles when it's done, and warms for good as the person keeps talking. The only thing kept between frames is one number,
-// how far the wax has come.
+// settles when it's done, and warms for good as the person keeps talking.
+// Like a real lamp it starts cold: when it comes on the wax barely stirs,
+// and it takes a couple of minutes to get going. The only things kept
+// between frames are how far the wax has come and how long the lamp has been on.
 import type { Buffer } from 'claude-code/shader'
 import {
   PI, buffer, clamp, cos, dot, dt, exp, first, floor, max, min, mix, mod,
@@ -21,12 +23,18 @@ const PIXEL = 2
 // 1 mixed); talk: how much the person has said in this chat (0 to 1)
 const v = values({ busy: [0, 1], heat: [0, 1], top: [0, 1], bottom: [0, 1], mixed: [0, 1], talk: [0, 1] })
 
-// How far the wax has come, in seconds of its slowest pace: it runs up to
-// five times as fast in a long, busy chat, with no jump as the pace changes.
+// How warm the lamp has got after it has been on so many seconds, 0 cold to
+// 1: about two thirds of the way after a minute, nearly there after three.
+const warmth = (on: number) => 1 - exp(-on / 60)
+
+// How far the wax has come (x), in seconds at its idle pace once warm, and
+// how many seconds the lamp has been on (y). The wax runs at a third of its
+// pace while cold, and up to about three and a half times it in a long, busy
+// chat, with no jump as the pace changes.
 const clock: Buffer = buffer({ size: [1, 1], float: 32, filter: 'nearest' }, () => {
-  const was = clock.at(vec2(0, 0)).x
-  const pace = 1 + 1.6 * v.busy + 1.4 * v.heat + 1.2 * v.talk
-  return vec4(first ? 0 : mod(was + dt * pace, 100000), 0, 0, 1)
+  const was = clock.at(vec2(0, 0))
+  const pace = (1 + v.busy + 0.8 * v.heat + 0.8 * v.talk) * mix(0.3, 1, warmth(was.y))
+  return first ? vec4(0, 0, 0, 1) : vec4(mod(was.x + dt * pace * 0.6, 100000), min(was.y + dt, 3600), 0, 1)
 })
 
 // Per blob: middle x (0 to 1 across), how far it sways, how fast it rises
@@ -40,6 +48,13 @@ const PATH = table([
   [0.8, 0.05, 0.034, 3.1],
   [0.92, 0.04, 0.047, 0.6],
   [0.27, 0.07, 0.029, 5.9],
+  // small droplets, quicker than the big blobs
+  [0.14, 0.03, 0.07, 1.1],
+  [0.41, 0.02, 0.083, 3.6],
+  [0.58, 0.04, 0.066, 0.3],
+  [0.73, 0.03, 0.091, 2.4],
+  [0.86, 0.02, 0.074, 5.0],
+  [0.04, 0.03, 0.079, 4.4],
 ])
 // Per blob: its size (a share of the window's height), how fast it sways,
 // where its sway starts, and which wax it is (1 the top's, 0 the bottom's).
@@ -52,7 +67,15 @@ const BODY = table([
   [0.14, 0.06, 5.1, 1],
   [0.095, 0.1, 0.9, 1],
   [0.08, 0.14, 3.8, 0],
+  [0.03, 0.15, 0.4, 0],
+  [0.022, 0.19, 2.6, 1],
+  [0.035, 0.13, 4.9, 0],
+  [0.025, 0.17, 1.2, 1],
+  [0.028, 0.16, 3.1, 0],
+  [0.02, 0.2, 5.6, 1],
 ])
+// How many blobs: eight big ones and six droplets.
+const BLOBS = 14
 
 // The 4×4 ordered-dither thresholds, 0 to 1.
 const BAYER = table([
@@ -113,6 +136,8 @@ const level = (t: number, n: number, d: number) => min(floor(clamp(t, 0, 1) * (n
 
 const lamp = buffer({ scale: 1 / PIXEL, filter: 'nearest' }, p => {
   const t0 = clock.at(vec2(0, 0)).x
+  // a cold lamp's wax keeps close to where it rests
+  const awake = mix(0.3, 1, warmth(clock.at(vec2(0, 0)).y))
   const warm = min(0.5 * v.busy + 0.5 * v.heat + 0.35 * v.talk, 1)
   // the still picture's middle says whether the app is light or dark
   const mid = scene.sample(vec2(0.5, 0.5))
@@ -129,8 +154,8 @@ const lamp = buffer({ scale: 1 / PIXEL, filter: 'nearest' }, p => {
   let near = 0
   // the two waxes start apart, each in its own half of the lamp, and range
   // further as the chat mixes them, until every blob roams the whole lamp
-  const reach = mix(0.28, 0.68, v.mixed)
-  for (let i = 0; i < 8; i++) {
+  const reach = mix(0.28, 0.68, v.mixed) * awake
+  for (let i = 0; i < BLOBS; i++) {
     const path = PATH.at(i)
     const body = BODY.at(i)
     const x = (path.x + path.y * sin(t0 * body.y + body.z)) * aspect
