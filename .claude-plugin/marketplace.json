@@ -8,7 +8,7 @@
     {
       "name": "lava",
       "source": "./",
-      "description": "A pixel-art lava lamp behind your Claude Code chats that runs on your messages: a few close together heat the wax, and it cools when you go quiet"
+      "description": "A pixel-art lava lamp behind your Claude Code chats that runs on your messages: two close together heat the wax, and it cools when you go quiet"
     }
   ]
 }

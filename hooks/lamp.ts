@@ -34,11 +34,11 @@ const JOLT = 0.35
 // six minutes after the last message, nearly all after a quarter of an hour.
 const DRAIN = 360
 // The charge the bulb needs before it heats the wax at all, and the charge
-// at which it heats it fully. One or two messages fall short of the mark;
-// about three a minute or so apart pass it, and a message every couple of
-// minutes keeps the lamp going.
-const NEED = 0.7
-const FULL = 1.1
+// at which it heats it fully. One message falls just short of the mark; a
+// second within a few minutes passes it, and a message every five minutes or
+// so keeps the lamp warm.
+const NEED = 0.35
+const FULL = 0.75
 // How long, in seconds, the wax takes to warm toward the heat the charge
 // gives it, and to cool back when the charge falls: it cools slower than it
 // warms, as wax does.

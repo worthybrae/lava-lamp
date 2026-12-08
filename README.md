@@ -45,7 +45,7 @@ claude plugin install lava --marketplace worthybrae/lava-lamp
 
 ## What you'll see
 
-- **It runs on your messages.** Each message is a jolt of electricity for the bulb. It takes about three, a minute or so apart, before the wax heats at all.
+- **It runs on your messages.** Each message is a jolt of electricity for the bulb. One on its own is not quite enough; the wax starts to heat on the second.
 - **It starts cold.** A new chat's lamp is two lumps, one colour along the top and the other along the bottom. Blobs break away one at a time as it warms.
 - **It cools when you stop.** The charge drains with time since your last message. After about ten quiet minutes the blobs have sunk back into their lumps.
 - **Two waxes, any colour.** Every chat pours a random pair, far enough apart on the colour wheel that they never look alike. They marble together as the turns add up.
@@ -60,18 +60,18 @@ A chat window is mostly empty space, and a lava lamp is about the most patient t
 
 A real lava lamp only flows once the bulb has heated the wax, and this one is no different, except the electricity comes from you. Every message you send is a jolt of charge for the bulb. The charge drains away with the time since your last message, about two thirds of it gone six minutes later.
 
-The bulb also needs a certain amount of charge before it can heat the wax at all. One or two messages fall short of that mark, so a new chat stays cold. About three messages a minute or so apart pass it, and from there the wax warms over the next minute. A message every couple of minutes keeps the lamp going, and a quick back and forth runs it hot.
+The bulb also needs a certain amount of charge before it can heat the wax at all. One message on its own falls just short of that mark, so a new chat stays cold until you send a second. Two messages within a few minutes pass it, and from there the wax warms over the next minute. A message every five minutes or so keeps the lamp warm, and a quick back and forth runs it hot.
 
 <p align="center">
-<img src="docs/charge.svg" width="640" alt="The charge through an example chat: it rises with each message, passes the mark the bulb needs on the third, and drains away in a quiet spell. Below it, the wax heats while the charge is past the mark and cools after.">
+<img src="docs/charge.svg" width="640" alt="The charge through an example chat: it rises with each message, passes the mark the bulb needs on the second, and drains away in a quiet spell. Below it, the wax heats while the charge is past the mark and cools after.">
 </p>
 
 | Setting | Value |
 | --- | --- |
 | One message adds | 0.35 charge |
 | Charge drains | about two thirds gone 6 minutes after the last message |
-| Bulb starts heating at | 0.7 charge |
-| Fully hot at | 1.1 charge |
+| Bulb starts heating at | 0.35 charge |
+| Fully hot at | 0.75 charge |
 | Wax warms / cools | over about 40 seconds / 2 minutes |
 
 ### From cold to flowing
@@ -81,7 +81,7 @@ The bulb also needs a certain amount of charge before it can heat the wax at all
 </p>
 
 1. **Cold.** A new chat. The wax sits in two lumps, one along the top and one along the bottom.
-2. **Charging.** Each message adds a jolt. One or two are not enough to heat anything.
+2. **Charging.** Each message adds a jolt. One on its own is not enough to heat anything.
 3. **Warming.** Past the mark the bulb heats the wax, and blobs tear free one at a time.
 4. **Flowing.** Kept charged, the wax rises and sinks. The more you talk, the hotter it runs.
 5. **Cooling.** Go quiet and the charge drains. The blobs slow, sink and settle back into their lumps.
