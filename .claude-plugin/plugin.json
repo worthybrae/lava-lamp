@@ -1,7 +1,7 @@
 {
   "name": "lava",
-  "version": "0.7.2",
-  "description": "A pixel-art lava lamp behind your Claude Code chats that runs on your messages: each one charges the bulb, it takes two to heat the wax, and it cools when you go quiet. Two waxes of any colour, a random pair each chat. /lava picks others, /lava off turns it off.",
+  "version": "0.8.0",
+  "description": "A pixel-art lava lamp behind your Claude Code chats that runs on your messages: each one charges the bulb, the first gets small bubbles going and each one after frees bigger blobs, and it cools when you go quiet. Two waxes of any colour, a random pair each chat. /lava picks others, /lava off turns it off.",
   "author": {
     "name": "Worthy Rae"
   },

@@ -31,19 +31,18 @@ const v = values({ busy: [0, 1], heat: [0, 1], top: [0, 1], bottom: [0, 1], mixe
 // What one message adds to the charge.
 const JOLT = 0.35
 // How long, in seconds, the charge takes to drain: about two thirds gone
-// six minutes after the last message, nearly all after a quarter of an hour.
-const DRAIN = 360
-// The charge the bulb needs before it heats the wax at all, and the charge
-// at which it heats it fully. One message falls just short of the mark; a
-// second within a few minutes passes it, and a message every five minutes or
-// so keeps the lamp warm.
-const NEED = 0.35
-const FULL = 0.75
+// nine minutes after the last message, nearly all after twenty-five.
+const DRAIN = 540
+// The charge at which the bulb heats the wax fully. The heat follows the
+// charge from the first message, so one message warms the wax enough to
+// free the small bubbles, a second the middling blobs and a third the big
+// ones (see LEAVES).
+const FULL = 1
 // How long, in seconds, the wax takes to warm toward the heat the charge
 // gives it, and to cool back when the charge falls: it cools slower than it
 // warms, as wax does.
 const WARMS = 40
-const COOLS = 120
+const COOLS = 180
 // How long, in seconds, the lamp takes to follow a change in how busy the
 // chat is, so the wax eases into a faster pace and back out rather than
 // jumping.
@@ -66,7 +65,7 @@ const charge: Buffer = buffer({ size: [1, 1], float: 32, filter: 'nearest' }, ()
 const clock: Buffer = buffer({ size: [1, 1], float: 32, filter: 'nearest' }, () => {
   const was = clock.at(vec2(0, 0))
   const zap = charge.at(vec2(0, 0)).x
-  const target = clamp((zap - NEED) / (FULL - NEED), 0, 1)
+  const target = clamp(zap / FULL, 0, 1)
   const toward = mix(COOLS, WARMS, step(was.y, target))
   const hot = mix(was.y, target, 1 - exp(-dt / toward))
   const ease = 1 - exp(-dt / EASE)
@@ -118,8 +117,12 @@ const BODY = table([
   [0.014, 0.18, 4.1, 1],
 ])
 // How warm the lamp must be before each blob breaks away from its layer
-// (0 to 1), so they leave one at a time.
-const LEAVES = table([0.08, 0.2, 0.42, 0.3, 0.55, 0.12, 0.62, 0.36, 0.48, 0.68, 0.74, 0.25, 0.8, 0.58, 0.16, 0.7])
+// (0 to 1), smallest first: one message's warmth (about 0.28 at its height)
+// frees the eight small clumps, two messages' (about 0.55) the four middling
+// blobs, and three messages' (about 0.8) the four biggest.
+const LEAVES = table([0.61, 0.64, 0.35, 0.58, 0.38, 0.68, 0.32, 0.42, 0.13, 0.1, 0.07, 0.11, 0.03, 0.08, 0.15, 0.05])
+// How much warmer than its mark a blob needs to be to have fully left.
+const TEAR = 0.1
 // How many blobs: eight big ones and eight smaller clumps of all sizes.
 const BLOBS = 16
 
@@ -215,7 +218,7 @@ const lamp = buffer({ scale: 1 / PIXEL, filter: 'nearest' }, p => {
     const travel = home - reach * cos(t0 * path.z + path.w)
     // until it has broken away it rests inside its wax's lump
     const leave = LEAVES.at(i)
-    const y = mix(mix(0.05, 0.95, body.w), travel, smoothstep(leave, leave + 0.3, heat0))
+    const y = mix(mix(0.05, 0.95, body.w), travel, smoothstep(leave, leave + TEAR, heat0))
     // a rising blob is drawn out tall, as warm wax is
     const d = vec2((q.x - x) * 1.15, (q.y - y) * 0.8)
     // hot wax swells a little
