@@ -3,15 +3,16 @@
 // from the two waxes' hues with ordered dithering, then shown blown up with
 // hard edges. The wax is solid and lit as a real lamp's is, from the bulb
 // beneath: each blob glows at its foot and deepens toward its crown.
-// The lamp runs on the person's messages: each one is a jolt of electricity,
-// and the electricity drains away with time since the last one. Below a
-// certain charge the bulb can't heat the wax at all, so it sits in two cold
-// lumps, one along the top and one along the bottom. A few messages close
-// together pass that mark; then the wax warms and blobs break away one at a
-// time. Left quiet, it cools and the blobs sink back into their lumps. While
-// Claude works the wax runs a little faster and swells. Kept between frames:
-// the charge, how far the wax has come, how hot it is, and how busy the chat
-// has it.
+// The lamp runs on the person's messages: each one switches the bulb fully
+// on, and it stays fully on for an hour after the last message. Then the
+// charge falls off slowly, and below a certain charge the bulb can't heat the
+// wax at all, so it sits in two cold lumps, one along the top and one along
+// the bottom. A message warms the wax within half a minute and every blob
+// breaks away; left quiet past the hour, it cools and the blobs sink back
+// into their lumps, biggest first. While Claude works the wax runs a little
+// faster and swells. Kept between frames: the charge, how long since the last
+// message, how far the wax has come, how hot it is, and how busy the chat has
+// it.
 import type { Buffer } from 'claude-code/shader'
 import {
   PI, abs, buffer, clamp, cos, dot, dt, exp, first, floor, max, min, mix, mod,
@@ -28,34 +29,35 @@ const PIXEL = 2
 // past 1000, so the lamp can tell when a new one goes
 const v = values({ busy: [0, 1], heat: [0, 1], top: [0, 1], bottom: [0, 1], mixed: [0, 1], sent: [0, 1000] })
 
-// What one message adds to the charge.
-const JOLT = 0.35
-// How long, in seconds, the charge takes to drain: about two thirds gone
-// nine minutes after the last message, nearly all after twenty-five.
-const DRAIN = 540
-// The charge at which the bulb heats the wax fully. The heat follows the
-// charge from the first message, so one message warms the wax enough to
-// free the small bubbles, a second the middling blobs and a third the big
-// ones (see LEAVES).
-const FULL = 1
+// How long, in seconds, the bulb stays fully on after the last message.
+const HOLD = 3600
+// How long, in seconds, the charge takes to fall off once the hour is up:
+// about two thirds gone 25 minutes later. The big blobs settle about 15
+// minutes past the hour, the middling ones about half an hour past, and the
+// last bubbles after an hour or so more.
+const FALL = 1500
+// How long since a message, in seconds, when the lamp first comes on: long
+// enough that it starts cold.
+const LONG_AGO = 1000000
 // How long, in seconds, the wax takes to warm toward the heat the charge
-// gives it, and to cool back when the charge falls: it cools slower than it
-// warms, as wax does.
-const WARMS = 40
+// gives it, and to cool back when the charge falls: it warms quickly once
+// the bulb comes on, and cools slower, as wax does.
+const WARMS = 10
 const COOLS = 180
 // How long, in seconds, the lamp takes to follow a change in how busy the
 // chat is, so the wax eases into a faster pace and back out rather than
 // jumping.
 const EASE = 8
 
-// The electricity (x), and the message count it last saw (y). Each new
-// message adds a jolt; the charge drains away with time.
+// The electricity (x), the message count it last saw (y), and how long
+// since the last message (z). A new message turns the bulb fully on; it
+// holds for HOLD seconds, then falls off.
 const charge: Buffer = buffer({ size: [1, 1], float: 32, filter: 'nearest' }, () => {
   const was = charge.at(vec2(0, 0))
   const jolt = step(0.5, abs(v.sent - was.y))
-  return first
-    ? vec4(0, v.sent, 0, 1)
-    : vec4(min(was.x * exp(-dt / DRAIN) + JOLT * jolt, 1.5), v.sent, 0, 1)
+  const since = min(mix(was.z + dt, 0, jolt), LONG_AGO)
+  const zap = exp(-max(since - HOLD, 0) / FALL)
+  return first ? vec4(0, v.sent, LONG_AGO, 1) : vec4(zap, v.sent, since, 1)
 })
 
 // How far the wax has come (x), in seconds at its idle pace once warm; how
@@ -65,7 +67,7 @@ const charge: Buffer = buffer({ size: [1, 1], float: 32, filter: 'nearest' }, ()
 const clock: Buffer = buffer({ size: [1, 1], float: 32, filter: 'nearest' }, () => {
   const was = clock.at(vec2(0, 0))
   const zap = charge.at(vec2(0, 0)).x
-  const target = clamp(zap / FULL, 0, 1)
+  const target = clamp(zap, 0, 1)
   const toward = mix(COOLS, WARMS, step(was.y, target))
   const hot = mix(was.y, target, 1 - exp(-dt / toward))
   const ease = 1 - exp(-dt / EASE)
@@ -117,9 +119,8 @@ const BODY = table([
   [0.014, 0.18, 4.1, 1],
 ])
 // How warm the lamp must be before each blob breaks away from its layer
-// (0 to 1), smallest first: one message's warmth (about 0.28 at its height)
-// frees the eight small clumps, two messages' (about 0.55) the four middling
-// blobs, and three messages' (about 0.8) the four biggest.
+// (0 to 1), smallest first, so when the charge falls off the big blobs
+// settle first and the small bubbles last.
 const LEAVES = table([0.61, 0.64, 0.35, 0.58, 0.38, 0.68, 0.32, 0.42, 0.13, 0.1, 0.07, 0.11, 0.03, 0.08, 0.15, 0.05])
 // How much warmer than its mark a blob needs to be to have fully left.
 const TEAR = 0.1
